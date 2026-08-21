@@ -1,0 +1,118 @@
+this is csv to online orders to custom record importer using custom suitelet
+
+
+suitelet -> has input source ,target transaction type and file input 
+
+use papa parse for parsing the data and validate the data 
+
+
+1-> input ->validate the mapping -> import into custom record 
+
+
+in the cusom record 
+
+    const CONFIG = {
+        // Parent Custom Record Definition: Online orders import
+        PARENT_RECORD: {
+            TYPE: 'customrecord_pts_tsh_onl_ord_import', // Internal ID: 1588
+            FIELDS: {
+                NAME: 'name',
+                ORDER_ID: 'custrecord_inv_import_ordr_id',
+                PURCHASE_DATE: 'custrecord_inv_import_purchase_date',
+                BUYER_EMAIL: 'custrecord_inv_import_buyer_email',
+                BUYER_NAME: 'custrecord_inv_import_buyer_name',
+                CURRENCY: 'custrecord_inv_import_currency',
+                SHIP_ADDRESS1: 'custrecord_inv_import_ship_address1',
+                SHIP_ADDRESS2: 'custrecord_inv_import_ship_address2',
+                SHIP_ADDRESS3: 'custrecord_inv_import_ship_address3',
+                SHIP_CITY: 'custrecord_inv_import_ship_city',
+                SHIP_STATE: 'custrecord_inv_import_ship_state',
+                SHIP_POSTAL_CODE: 'custrecord_inv_import_ship_postal_code',
+                SHIP_COUNTRY: 'custrecord_inv_import_ship_country',
+                SHIP_PHONE: 'custrecord_inv_import_ship_phone_number',
+                CUSTOMER: 'custrecord_inv_import_customer',
+                DOC_TYPE: 'custrecord_inv_import_document',
+                BUYER_PHONE: 'custrecord_inv_import_buyer_ph_no',
+                BILL_ADDRESS1: 'custrecord_inv_import_bill_add1',
+                BILL_ADDRESS2: 'custrecord_inv_import_bill_add2',
+                BILL_ADDRESS3: 'custrecord_inv_import_bill_add3',
+                BILL_CITY: 'custrecord_inv_import_bill_city',
+                BILL_STATE: 'custrecord_inv_import_bill_state',
+                MARKETPLACE: 'custrecord_inv_import_market_place',
+                BUYER_GSTIN: 'custrecord_inv_import_buyer_gstin', // GSTIN / Tax ID field
+                LOCATION: 'custrecord_inv_import_location',       // Location field
+
+                // Optional Status Tracking & Logging Fields (If created on custom record)
+                IS_PROCESSED: 'custrecord_inv_import_txn_created',           // Optional Status field
+                CREATED_TXN: 'custrecord_inv_import_created_txn', // Optional Created Txn field
+                LOG: 'custrecord_inv_import_prx_log'                  // Optional Log field
+            }
+        },
+
+        // Child Custom Record Definition: Online orders import child
+        CHILD_RECORD: {
+            TYPE: 'customrecord_pts_tsh_onl_ord_import_chil', // Internal ID: 1591
+            FIELDS: {
+                PARENT_LINK: 'custrecord_inv_import_link',
+                ITEM: 'custrecord_inv_import_item',
+                QTY: 'custrecord_inv_import_quantity',
+                ITEM_PRICE: 'custrecord_inv_import_item_price',
+                ITEM_TAX: 'custrecord_inv_import_item_tax',
+                SHIPPING_PRICE: 'custrecord_inv_import_shipping_price',
+                SHIPPING_TAX: 'custrecord_inv_import_shipping_tax'
+            }
+        },
+
+        // Customer Master Fields
+        CUSTOMER_FIELDS: {
+            GSTIN: 'custentity_gstin',
+            REG_TYPE: 'custentity_in_gst_vendor_regist_type',
+            DEFAULT_TAX_REG: 'defaulttaxreg'
+        }
+    };
+
+
+
+    for the mapping it will static have module wise folder and js script module for each transformation
+
+    Upon reviewing the Solution Design Document and the discussions we had regarding the Jabsons Online Order Import, I noticed that some required details are currently not available. Since the solution is not completely documented, we are unable to provide an accurate development end date at this stage.
+To finalize the scope and provide the development timeline, could you please share/confirm the following details?
+1. Suitelet Development – CSV Import & Validation
+Please confirm the fields required in the Suitelet UI.
+Currently, we understand the following options are required:
+Source Channel
+Amazon
+Jabsons Website
+Shop Sales
+Amazon Payments
+Target Type
+Invoice
+Cash Sale
+Payment
+Credit Memo
+Please confirm whether the above is correct and whether any additional fields/parameters are required.
+2. Source CSV → Custom Record Mapping
+The mapping from the CSV files received from each source to the NetSuite Custom Record has not been provided. This is critical to start the development.
+Please provide the mapping and corresponding CSV sample for:
+Amazon Sales CSV → Custom Record
+Jabsons Website CSV → Custom Record
+Shop Sales CSV → Custom Record
+Amazon Payment CSV → Custom Record
+Please include sample CSV files for all four sources.
+3. Custom Record → NetSuite Transaction Mapping
+The mapping from the Custom Record to the respective NetSuite records, including any additional validations and business logic, is also required.
+Please provide the mapping and validation/business logic in an Excel sheet for:
+Custom Record → Invoice
+Custom Record → Cash Sale
+Custom Record → Payment
+Custom Record → Credit Memo
+For each mapping, please include any mandatory fields, default values, lookup logic, validations, transformation rules, and additional business logic.
+Once we receive and review the above information, we can finalize the development scope and provide the expected end date.
+ 
+Note: Team is working on background other parts of this customization that non blocking. Please provide this to give the end date
+
+Refactor the current scripts and create the new modules 
+
+use vue single page + suitelet 
+and netsuite red wood experience and each run is stored in json files to see the progress and logs 
+

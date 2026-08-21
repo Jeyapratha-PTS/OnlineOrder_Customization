@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Orders CSV Importer | NetSuite</title>
+    <!-- Vue 3 & PapaParse -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <!-- Oracle Redwood Font & Styling -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --rw-primary: #0f172a;
+            --rw-accent: #2563eb;
+            --rw-accent-hover: #1d4ed8;
+            --rw-bg: #f8fafc;
+            --rw-card-bg: #ffffff;
+            --rw-border: #e2e8f0;
+            --rw-text: #1e293b;
+            --rw-text-muted: #64748b;
+            --rw-success: #16a34a;
+            --rw-warning: #d97706;
+            --rw-danger: #dc2626;
+            --rw-radius: 8px;
+            --rw-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--rw-bg);
+            color: var(--rw-text);
+            line-height: 1.5;
+            padding: 24px;
+        }
+
+        /* Redwood Header */
+        .rw-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            padding: 20px 28px;
+            border-radius: var(--rw-radius);
+            margin-bottom: 24px;
+            box-shadow: var(--rw-shadow);
+        }
+
+        .rw-header h1 {
+            font-family: 'Red Hat Display', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .rw-header p {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        /* Navigation Tabs */
+        .rw-tabs {
+            display: flex;
+            gap: 12px;
+            border-bottom: 2px solid var(--rw-border);
+            margin-bottom: 24px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .rw-tab-btn {
+            background: none;
+            border: none;
+            padding: 12px 20px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--rw-text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rw-tab-btn:hover {
+            color: var(--rw-accent);
+        }
+
+        .rw-tab-btn.active {
+            color: var(--rw-accent);
+            border-bottom-color: var(--rw-accent);
+            font-weight: 600;
+        }
+
+        /* Cards & Grid */
+        .rw-card {
+            background: var(--rw-card-bg);
+            border: 1px solid var(--rw-border);
+            border-radius: var(--rw-radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--rw-shadow);
+        }
+
+        .rw-card-title {
+            font-family: 'Red Hat Display', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--rw-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .rw-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .rw-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+
+        .rw-form-group {
+            margin-bottom: 16px;
+        }
+
+        .rw-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--rw-text);
+            margin-bottom: 6px;
+        }
+
+        .rw-select,
+        .rw-input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--rw-border);
+            border-radius: 6px;
+            font-size: 14px;
+            background: #ffffff;
+            color: var(--rw-text);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .rw-select:focus,
+        .rw-input:focus {
+            border-color: var(--rw-accent);
+        }
+
+        /* Dropzone */
+        .rw-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 36px 20px;
+            text-align: center;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .rw-dropzone:hover,
+        .rw-dropzone.dragover {
+            border-color: var(--rw-accent);
+            background: #eff6ff;
+        }
+
+        .rw-dropzone-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        /* Buttons & Badges */
+        .rw-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .rw-btn-primary {
+            background: var(--rw-accent);
+            color: #ffffff;
+        }
+
+        .rw-btn-primary:hover:not(:disabled) {
+            background: var(--rw-accent-hover);
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        }
+
+        .rw-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .rw-table-wrapper {
+            overflow-x: auto;
+            margin-top: 16px;
+            border-radius: 6px;
+            border: 1px solid var(--rw-border);
+        }
+
+        .rw-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .rw-table th,
+        .rw-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--rw-border);
+            text-align: left;
+        }
+
+        .rw-table th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: var(--rw-primary);
+            position: sticky;
+            top: 0;
+        }
+
+        .rw-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .rw-badge-success {
+            background: #dcfce7;
+            color: var(--rw-success);
+        }
+
+        .rw-badge-warning {
+            background: #fef3c7;
+            color: var(--rw-warning);
+        }
+
+        .rw-badge-danger {
+            background: #fee2e2;
+            color: var(--rw-danger);
+        }
+
+        .rw-badge-info {
+            background: #e0f2fe;
+            color: #0284c7;
+        }
+
+        /* Progress Bar Component */
+        .rw-progress-card {
+            background: #ffffff;
+            border: 1px solid var(--rw-border);
+            border-radius: var(--rw-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .rw-progress-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .rw-progress-title {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--rw-primary);
+        }
+
+        .rw-progress-percent {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--rw-accent);
+        }
+
+        .rw-progress-bar-bg {
+            width: 100%;
+            height: 14px;
+            background: #e2e8f0;
+            border-radius: 7px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .rw-progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb 0%, #3b82f6 50%, #60a5fa 100%);
+            border-radius: 7px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .rw-progress-bar-fill.failed {
+            background: #dc2626 !important;
+        }
+
+        .rw-progress-bar-animated {
+            background-size: 30px 30px;
+            background-image: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.15) 25%,
+                    transparent 25%,
+                    transparent 50%,
+                    rgba(255, 255, 255, 0.15) 50%,
+                    rgba(255, 255, 255, 0.15) 75%,
+                    transparent 75%,
+                    transparent);
+            animation: progressStripe 1s linear infinite;
+        }
+
+        @keyframes progressStripe {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 30px 0;
+            }
+        }
+
+        /* Step Indicators */
+        .rw-steps-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .rw-step-item {
+            background: #f8fafc;
+            border: 1px solid var(--rw-border);
+            border-radius: 6px;
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--rw-text-muted);
+            transition: all 0.2s;
+        }
+
+        .rw-step-item.active {
+            background: #eff6ff;
+            border-color: var(--rw-accent);
+            color: var(--rw-accent);
+            font-weight: 600;
+        }
+
+        .rw-step-item.completed {
+            background: #f0fdf4;
+            border-color: var(--rw-success);
+            color: var(--rw-success);
+            font-weight: 600;
+        }
+
+        .rw-step-item.failed {
+            background: #fef2f2;
+            border-color: var(--rw-danger);
+            color: var(--rw-danger);
+            font-weight: 600;
+        }
+
+        /* Skeleton Loading Components */
+        @keyframes shimmer {
+            0% {
+                background-position: -300px 0;
+            }
+
+            100% {
+                background-position: 300px 0;
+            }
+        }
+
+        .rw-skeleton {
+            background: #e2e8f0;
+            background-image: linear-gradient(90deg, #e2e8f0 0px, #f1f5f9 50px, #e2e8f0 100px);
+            background-size: 600px 100%;
+            animation: shimmer 1.6s infinite ease-in-out;
+            border-radius: 6px;
+        }
+
+        .rw-skeleton-text {
+            height: 16px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .rw-skeleton-title {
+            height: 24px;
+            width: 35%;
+            margin-bottom: 16px;
+        }
+
+        .rw-skeleton-row {
+            height: 42px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .rw-log-box {
+            background: #0f172a;
+            color: #f1f5f9;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            padding: 16px;
+            border-radius: 6px;
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 12px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 900px) {
+            body {
+                padding: 16px;
+            }
+
+            .rw-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 16px 20px;
+            }
+
+            .rw-grid-2 {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .rw-grid-3 {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .rw-steps-container {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .rw-card {
+                padding: 16px;
+            }
+
+            .rw-tab-btn {
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+
+            .rw-dropzone {
+                padding: 24px 12px;
+            }
+
+            .rw-btn {
+                width: 100%;
+            }
+
+            .rw-steps-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Redwood Header -->
+        <div class="rw-header">
+            <div>
+                <h1>Online Shopping CSV Sales Order Importer</h1>
+                <p>Oracle NetSuite</p>
+            </div>
+            <div>
+                <span class="rw-badge rw-badge-info"></span>
+            </div>
+        </div>
+
+        <!-- Redwood Navigation Tabs -->
+        <div class="rw-tabs">
+            <button class="rw-tab-btn" :class="{ active: activeTab === 'import' }" @click="activeTab = 'import'">
+                <span>&plus;</span> New CSV Import
+            </button>
+            <button class="rw-tab-btn" :class="{ active: activeTab === 'tracker' }" @click="activeTab = 'tracker'">
+                <span>&udarr;</span> Active Execution Tracker
+            </button>
+            <button class="rw-tab-btn" :class="{ active: activeTab === 'history' }"
+                @click="activeTab = 'history'; fetchRunHistory()">
+                <span>&equiv;</span> Execution History
+            </button>
+        </div>
+
+        <!-- TAB 1: NEW IMPORT -->
+        <div v-if="activeTab === 'import'">
+            <div class="rw-card">
+                <div class="rw-card-title">1. Import Options & Configuration</div>
+                <div class="rw-grid-2">
+                    <div class="rw-form-group">
+                        <label class="rw-label">Source Channel *</label>
+                        <select class="rw-select" v-model="selectedChannel" @change="revalidateIfParsed">
+                            <option value="amazon">Amazon Sales CSV</option>
+                            <option value="jabsons_website">Jabsons Website CSV</option>
+                            <option value="shop_sales">Shop Sales CSV</option>
+                            <option value="amazon_payments">Amazon Payments CSV</option>
+                        </select>
+                    </div>
+                    <div class="rw-form-group">
+                        <label class="rw-label">Target NetSuite Transaction Type *</label>
+                        <select class="rw-select" v-model="targetDocType">
+                            <option value="Invoice">Invoice (Sales Invoice)</option>
+                            <option value="Cash Sale">Cash Sale</option>
+                            <option value="Payment">Customer Payment</option>
+                            <option value="Credit Memo">Credit Memo (Refund/Return)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rw-card">
+                <div class="rw-card-title">2. Select CSV File (PapaParse Powered)</div>
+                <div class="rw-dropzone" @dragover.prevent="dragOver = true" @dragleave.prevent="dragOver = false"
+                    @drop.prevent="handleDrop" :class="{ dragover: dragOver }" @click="triggerFileInput">
+                    <div class="rw-dropzone-icon">&udarr;</div>
+                    <p style="font-weight: 600; color: var(--rw-primary)">Click or drag CSV file here to parse &
+                        validate</p>
+                    <p style="font-size: 12px; color: var(--rw-text-muted); margin-top: 4px;">Supports standard Amazon,
+                        Jabsons, Shop Sales, and Payments CSV formats</p>
+                    <input type="file" ref="fileInput" accept=".csv" style="display: none" @change="handleFileSelect">
+                </div>
+                <div v-if="fileName" style="margin-top: 12px; font-size: 13px; font-weight: 500;">
+                    Selected File: <span style="color: var(--rw-accent)">{{ fileName }}</span> ({{ rawRows.length }}
+                    rows parsed)
+                </div>
+            </div>
+
+            <!-- Skeleton Loading Card when validating -->
+            <div class="rw-card" v-if="isValidating">
+                <div class="rw-skeleton rw-skeleton-title"></div>
+                <div class="rw-skeleton rw-skeleton-row"></div>
+                <div class="rw-skeleton rw-skeleton-row"></div>
+                <div class="rw-skeleton rw-skeleton-row"></div>
+            </div>
+
+            <!-- Validation Results Card -->
+            <div class="rw-card" v-if="!isValidating && rawRows.length > 0">
+                <div class="rw-card-title">
+                    <span>3. Data Validation & Transformation Preview</span>
+                    <span v-if="isSampled" class="rw-badge rw-badge-warning">Sampled Top {{ previewCount }} of {{
+                        totalCount }} Records</span>
+                </div>
+
+                <div v-if="validationErrors.length > 0" style="margin-bottom: 16px;">
+                    <span class="rw-badge rw-badge-danger">Validation Issues Found ({{ validationErrors.length
+                        }})</span>
+                    <ul style="margin-top: 8px; color: var(--rw-danger); font-size: 13px; padding-left: 20px;">
+                        <li v-for="(err, idx) in validationErrors.slice(0, 5)" :key="idx">{{ err }}</li>
+                    </ul>
+                </div>
+                <div v-else style="margin-bottom: 16px;">
+                    <span class="rw-badge rw-badge-success">PapaParse & Mapping Pre-Validation Clean</span>
+                </div>
+
+                <div class="rw-table-wrapper" v-if="transformedPreview.length > 0">
+                    <table class="rw-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date</th>
+                                <th>Customer / Email</th>
+                                <th>GSTIN</th>
+                                <th>SKU / Item</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="(row, idx) in transformedPreview" :key="idx">
+                                <td><strong>{{ row.orderId || '-' }}</strong></td>
+                                <td>{{ row.purchaseDate || '-' }}</td>
+                                <td>{{ row.buyerName || row.buyerEmail || '-' }}</td>
+                                <td>{{ row.buyerGstin || 'B2C' }}</td>
+                                <td>{{ row.item || '-' }}</td>
+                                <td>{{ row.qty }}</td>
+                                <td>₹{{ row.itemPrice }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 20px; text-align: right;">
+                    <button class="rw-btn rw-btn-primary" :disabled="isImporting || validationErrors.length > 0"
+                        @click="startImport">
+                        <span v-if="isImporting">Submitting Import...</span>
+                        <span v-else>Import to NetSuite Custom Records & Trigger Map/Reduce</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: ACTIVE TRACKER & PROGRESS BAR -->
+        <div v-if="activeTab === 'tracker'">
+            <div class="rw-card">
+                <div class="rw-card-title">
+                    <span>Active Execution Progress</span>
+                    <span class="rw-badge" :class="statusBadgeClass(currentRun.status)">{{ currentRun.status || 'IDLE'
+                        }}</span>
+                </div>
+
+                <div v-if="currentRun.runId">
+                    <div class="rw-progress-card">
+                        <div class="rw-progress-header">
+                            <div>
+                                <span class="rw-progress-title">Run ID: {{ currentRun.runId }}</span>
+                                <div style="font-size: 12px; color: var(--rw-text-muted);">
+                                    Source: {{ currentRun.sourceChannel }} &bull; Target: {{ currentRun.targetType }}
+                                    &bull; File: {{ currentRun.fileName }}
+                                </div>
+                            </div>
+                            <div class="rw-progress-percent"
+                                :style="{ color: currentRun.status === 'FAILED' ? 'var(--rw-danger)' : 'var(--rw-accent)' }">
+                                {{ currentRun.status === 'FAILED' ? 'FAILED' : progressPercent + '%' }}
+                            </div>
+                        </div>
+
+                        <!-- Animated Responsive Progress Bar -->
+                        <div class="rw-progress-bar-bg">
+                            <div class="rw-progress-bar-fill"
+                                :class="{ 'rw-progress-bar-animated': currentRun.status === 'IN_PROGRESS', 'failed': currentRun.status === 'FAILED' }"
+                                :style="{ width: (currentRun.status === 'FAILED' ? 100 : progressPercent) + '%' }">
+                            </div>
+                        </div>
+
+                        <!-- Progress Step Indicators -->
+                        <div class="rw-steps-container">
+                            <div class="rw-step-item" :class="{ completed: currentRun.totalRows > 0 }">
+                                1. CSV Validated
+                            </div>
+                            <div class="rw-step-item"
+                                :class="{ active: currentRun.status === 'IN_PROGRESS', completed: currentRun.processedCount > 0, failed: currentRun.status === 'FAILED' }">
+                                2. Records Created
+                            </div>
+                            <div class="rw-step-item"
+                                :class="{ active: currentRun.status === 'IN_PROGRESS', completed: currentRun.status === 'COMPLETED', failed: currentRun.status === 'FAILED' }">
+                                3. Map/Reduce Execution
+                            </div>
+                            <div class="rw-step-item"
+                                :class="{ completed: currentRun.status === 'COMPLETED', failed: currentRun.status === 'FAILED' }">
+                                4. {{ currentRun.status === 'FAILED' ? 'Execution Failed' : 'Complete' }}
+                            </div>
+                        </div>
+
+                        <div class="rw-grid-2" style="margin-top: 16px; text-align: center; gap: 12px;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div
+                                    style="background: #f8fafc; border: 1px solid var(--rw-border); padding: 12px; border-radius: 6px;">
+                                    <div style="font-size: 11px; color: var(--rw-text-muted);">TOTAL CSV ORDERS</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: var(--rw-primary);">{{
+                                        currentRun.totalRows || 0 }}</div>
+                                </div>
+                                <div
+                                    style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 6px;">
+                                    <div style="font-size: 11px; color: var(--rw-accent);">PROCESSED ORDERS</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: var(--rw-accent);">{{
+                                        currentRun.processedCount || 0 }} / {{ currentRun.totalRows || 0 }}</div>
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div
+                                    style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 6px;">
+                                    <div style="font-size: 11px; color: var(--rw-success);">SUCCESSFUL TRANSACTIONS
+                                    </div>
+                                    <div style="font-size: 18px; font-weight: 700; color: var(--rw-success);">{{
+                                        currentRun.successCount || 0 }}</div>
+                                </div>
+                                <div
+                                    style="background: #fef2f2; border: 1px solid #fecaca; padding: 12px; border-radius: 6px;">
+                                    <div style="font-size: 11px; color: var(--rw-danger);">FAILED ORDERS</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: var(--rw-danger);">{{
+                                        currentRun.failedCount || 0 }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paginated Order Row-Level Execution Details Table -->
+                    <div v-if="currentRun.rowDetails && currentRun.rowDetails.length > 0" style="margin-top: 20px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div style="font-weight: 600; font-size: 14px; color: var(--rw-primary);">
+                                Order Execution Details (Processed {{ currentRun.processedCount || 0 }} of {{
+                                currentRun.totalRows || 0 }} orders)
+                            </div>
+                            <div
+                                style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--rw-text-muted);">
+                                <span>Rows per page:</span>
+                                <select class="rw-select" v-model="rowPageSize"
+                                    style="width: auto; padding: 4px 8px; font-size: 12px;">
+                                    <option :value="10">10</option>
+                                    <option :value="20">20</option>
+                                    <option :value="50">50</option>
+                                    <option :value="100">100</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="rw-table-wrapper">
+                            <table class="rw-table">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Customer / Email</th>
+                                        <th>GSTIN</th>
+                                        <th>Target Type</th>
+                                        <th>Status</th>
+                                        <th>Transaction / Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="row in paginatedRowDetails" :key="row.orderId">
+                                        <td><strong>{{ row.orderId }}</strong></td>
+                                        <td>{{ row.buyerName || '-' }}</td>
+                                        <td>{{ row.gstin || 'B2C' }}</td>
+                                        <td>{{ row.targetType || currentRun.targetType }}</td>
+                                        <td><span class="rw-badge" :class="statusBadgeClass(row.status)">{{ row.status
+                                                }}</span></td>
+                                        <td>
+                                            <span v-if="row.createdTxnId"
+                                                style="color: var(--rw-success); font-weight: 600;">Created Txn #{{
+                                                row.createdTxnId }}</span>
+                                            <span v-else-if="row.error" style="color: var(--rw-danger);">{{ row.error
+                                                }}</span>
+                                            <span v-else style="color: var(--rw-text-muted);">Processing...</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Controls -->
+                        <div v-if="totalRowPages > 1"
+                            style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px;">
+                            <div>Showing page {{ rowPage }} of {{ totalRowPages }} ({{ currentRun.rowDetails.length }}
+                                total orders)</div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="rw-btn rw-btn-primary" style="padding: 6px 12px; font-size: 12px;"
+                                    :disabled="rowPage <= 1" @click="rowPage--">Previous</button>
+                                <button class="rw-btn rw-btn-primary" style="padding: 6px 12px; font-size: 12px;"
+                                    :disabled="rowPage >= totalRowPages" @click="rowPage++">Next</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rw-log-box" ref="logBox">
+                        <div v-for="(log, idx) in currentRun.logs" :key="idx">
+                            [{{ log.timestamp ? log.timestamp.slice(11,19) : '' }}] [{{ log.level }}] {{ log.message }}
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else style="text-align: center; color: var(--rw-text-muted); padding: 40px;">
+                    No active import execution currently running. Start an import from the "New CSV Import" tab.
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: RUN HISTORY -->
+        <div v-if="activeTab === 'history'">
+            <div class="rw-card">
+                <div class="rw-card-title">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span>JSON Execution Run History</span>
+                        <span v-if="runHistory.length > 0" class="rw-badge rw-badge-info">{{ runHistory.length }}
+                            Runs</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--rw-text-muted);"
+                            v-if="runHistory.length > 0">
+                            <span>Runs per page:</span>
+                            <select class="rw-select" v-model="historyPageSize"
+                                style="width: auto; padding: 4px 8px; font-size: 12px;">
+                                <option :value="10">10</option>
+                                <option :value="20">20</option>
+                                <option :value="50">50</option>
+                            </select>
+                        </div>
+                        <button class="rw-btn rw-btn-primary" style="padding: 6px 14px; font-size: 12px;"
+                            @click="fetchRunHistory">Refresh History</button>
+                    </div>
+                </div>
+
+                <!-- Skeleton Table Loading -->
+                <div v-if="isLoadingHistory">
+                    <div class="rw-skeleton rw-skeleton-row"></div>
+                    <div class="rw-skeleton rw-skeleton-row"></div>
+                    <div class="rw-skeleton rw-skeleton-row"></div>
+                </div>
+
+                <div class="rw-table-wrapper" v-else>
+                    <table class="rw-table">
+                        <thead>
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Timestamp</th>
+                                <th>Source Channel</th>
+                                <th>Target Type</th>
+                                <th>Total Rows</th>
+                                <th>Success / Failed</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="run in paginatedRunHistory" :key="run.runId" @click="selectRunForTracking(run)"
+                                style="cursor: pointer;" title="Click to view run progress and logs">
+                                <td><strong>{{ run.runId }}</strong></td>
+                                <td>{{ formatHumanDate(run.timestamp) }}</td>
+                                <td>{{ run.sourceChannel }}</td>
+                                <td>{{ run.targetType }}</td>
+                                <td>{{ run.totalRows }}</td>
+                                <td>
+                                    <span style="color: var(--rw-success); font-weight: 600;">{{ run.successCount || 0
+                                        }}</span> /
+                                    <span style="color: var(--rw-danger); font-weight: 600;">{{ run.failedCount || 0
+                                        }}</span>
+                                </td>
+                                <td><span class="rw-badge" :class="statusBadgeClass(run.status)">{{ run.status }}</span>
+                                </td>
+                            </tr>
+                            <tr v-if="runHistory.length === 0">
+                                <td colspan="7" style="text-align: center; color: var(--rw-text-muted); padding: 24px;">
+                                    No historical execution JSON logs found in File Cabinet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Execution History Pagination Controls -->
+                <div v-if="totalHistoryPages > 1"
+                    style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 13px;">
+                    <div>Showing page {{ historyPage }} of {{ totalHistoryPages }} ({{ runHistory.length }} total runs)
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="rw-btn rw-btn-primary" style="padding: 6px 12px; font-size: 12px;"
+                            :disabled="historyPage <= 1" @click="historyPage--">Previous</button>
+                        <button class="rw-btn rw-btn-primary" style="padding: 6px 12px; font-size: 12px;"
+                            :disabled="historyPage >= totalHistoryPages" @click="historyPage++">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onUnmounted } = Vue;
+
+        createApp({
+            setup() {
+                const activeTab = ref('import');
+                const selectedChannel = ref('amazon');
+                const targetDocType = ref('Invoice');
+                const fileName = ref('');
+                const rawRows = ref([]);
+                const transformedPreview = ref([]);
+                const validationErrors = ref([]);
+                const totalCount = ref(0);
+                const previewCount = ref(0);
+                const isSampled = ref(false);
+                const dragOver = ref(false);
+                const isImporting = ref(false);
+                const isValidating = ref(false);
+                const isLoadingHistory = ref(false);
+                const fileInput = ref(null);
+
+                const currentRun = ref({});
+                const runHistory = ref([]);
+                let pollTimer = null;
+
+                const rowPage = ref(1);
+                const rowPageSize = ref(20);
+
+                const totalRowPages = computed(() => {
+                    if (!currentRun.value || !currentRun.value.rowDetails) return 1;
+                    return Math.ceil(currentRun.value.rowDetails.length / rowPageSize.value) || 1;
+                });
+
+                const paginatedRowDetails = computed(() => {
+                    if (!currentRun.value || !currentRun.value.rowDetails) return [];
+                    const start = (rowPage.value - 1) * rowPageSize.value;
+                    return currentRun.value.rowDetails.slice(start, start + rowPageSize.value);
+                });
+
+                const progressPercent = computed(() => {
+                    if (!currentRun.value.totalRows) return 0;
+                    const pct = Math.round(((currentRun.value.processedCount || 0) / currentRun.value.totalRows) * 100);
+                    return Math.min(100, Math.max(0, pct));
+                });
+
+                const triggerFileInput = () => {
+                    if (fileInput.value) fileInput.value.click();
+                };
+
+                const handleFileSelect = (e) => {
+                    const file = e.target.files[0];
+                    if (file) parseCsv(file);
+                };
+
+                const handleDrop = (e) => {
+                    dragOver.value = false;
+                    const file = e.dataTransfer.files[0];
+                    if (file) parseCsv(file);
+                };
+
+                const parseCsv = (file) => {
+                    fileName.value = file.name;
+                    isValidating.value = true;
+                    Papa.parse(file, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: (results) => {
+                            rawRows.value = results.data;
+                            validateAndPreview();
+                        }
+                    });
+                };
+
+                const validateAndPreview = () => {
+                    isValidating.value = true;
+                    fetch(window.location.href, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'validate_csv',
+                            channelKey: selectedChannel.value,
+                            payload: rawRows.value
+                        })
+                    }).then(res => res.json()).then(data => {
+                        isValidating.value = false;
+                        if (data.success) {
+                            transformedPreview.value = data.transformedRows;
+                            validationErrors.value = data.validationErrors;
+                            totalCount.value = data.totalCount || rawRows.value.length;
+                            previewCount.value = data.previewCount || data.transformedRows.length;
+                            isSampled.value = !!data.isSampled;
+                        }
+                    }).catch(() => { isValidating.value = false; });
+                };
+
+                const revalidateIfParsed = () => {
+                    if (rawRows.value.length > 0) validateAndPreview();
+                };
+
+                const extractOrderId = (row, index) => {
+                    if (!row) return `ORD_LINE_${index + 1}`;
+                    const aliases = [
+                        'order-id', 'order_id', 'order id', 'amazon-order-id', 'Order ID',
+                        'Amazon Order Id', 'Amazon Order ID', 'receipt_no', 'Order Id',
+                        'po_number', 'po-number', 'Po Number', 'transaction_id', 'Transaction ID',
+                        'document_number', 'invoice_number', 'Order_ID'
+                    ];
+                    for (const alias of aliases) {
+                        if (row[alias] !== undefined && row[alias] !== null && String(row[alias]).trim() !== '') {
+                            return String(row[alias]).trim();
+                        }
+                    }
+                    const rowKeys = Object.keys(row);
+                    for (const key of rowKeys) {
+                        const cleanKey = key.toLowerCase().replace(/[-_ ]/g, '');
+                        if (cleanKey === 'orderid' || cleanKey === 'amazonorderid' || cleanKey === 'receiptno' || cleanKey === 'ponumber' || cleanKey === 'transactionid') {
+                            const val = row[key];
+                            if (val !== undefined && val !== null && String(val).trim() !== '') {
+                                return String(val).trim();
+                            }
+                        }
+                    }
+                    return `ORD_LINE_${index + 1}`;
+                };
+
+                const startImport = async () => {
+                    isImporting.value = true;
+
+                    // Group rows by order ID to keep line items together
+                    const groupedMap = {};
+                    rawRows.value.forEach((row, idx) => {
+                        const orderId = extractOrderId(row, idx);
+                        if (!groupedMap[orderId]) groupedMap[orderId] = [];
+                        groupedMap[orderId].push(row);
+                    });
+
+                    const orderIds = Object.keys(groupedMap);
+                    const batchSize = 25; // 25 orders per batch (~300 governance units per call)
+                    const runId = 'RUN_' + new Date().toISOString().replace(/[-:T.]/g, '').slice(0, 14) + '_' + Math.floor(1000 + Math.random() * 9000);
+
+                    activeTab.value = 'tracker';
+                    currentRun.value = {
+                        runId: runId,
+                        sourceChannel: selectedChannel.value,
+                        targetType: targetDocType.value,
+                        fileName: fileName.value,
+                        totalRows: orderIds.length,
+                        processedCount: 0,
+                        status: 'IN_PROGRESS',
+                        logs: [{ timestamp: new Date().toISOString(), level: 'INFO', message: `Starting import of ${orderIds.length} orders in batches...` }]
+                    };
+
+                    let lastMrTaskId = null;
+
+                    for (let i = 0; i < orderIds.length; i += batchSize) {
+                        const chunkIds = orderIds.slice(i, i + batchSize);
+                        const chunkRows = [];
+                        chunkIds.forEach(id => chunkRows.push(...groupedMap[id]));
+
+                        const isLastBatch = (i + batchSize) >= orderIds.length;
+
+                        try {
+                            const res = await fetch(window.location.href, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    action: 'import_data',
+                                    runId: runId,
+                                    channelKey: selectedChannel.value,
+                                    targetDocType: targetDocType.value,
+                                    fileName: fileName.value,
+                                    payload: chunkRows,
+                                    totalOrdersCount: orderIds.length,
+                                    triggerMr: isLastBatch
+                                })
+                            });
+                            const data = await res.json();
+                            if (data.mrTaskId) lastMrTaskId = data.mrTaskId;
+                        } catch (bErr) {
+                            console.error('Batch import error:', bErr);
+                        }
+                    }
+
+                    isImporting.value = false;
+                    startPolling(runId, lastMrTaskId);
+                };
+
+                const groupRowsByOrderId = (rows) => {
+                    const map = {};
+                    rows.forEach((r, idx) => {
+                        const id = extractOrderId(r, idx);
+                        map[id] = true;
+                    });
+                    return map;
+                };
+
+                const startPolling = (runId, taskId) => {
+                    if (pollTimer) clearInterval(pollTimer);
+                    pollTimer = setInterval(() => {
+                        fetch(window.location.href, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                action: 'get_run_status',
+                                runId,
+                                taskId
+                            })
+                        }).then(res => res.json()).then(data => {
+                            if (data.success && data.runLog) {
+                                currentRun.value = data.runLog;
+                                if (data.runLog.status === 'COMPLETED' || data.runLog.status === 'FAILED') {
+                                    clearInterval(pollTimer);
+                                }
+                            }
+                        });
+                    }, 3000);
+                };
+
+                const fetchRunHistory = () => {
+                    isLoadingHistory.value = true;
+                    fetch(window.location.href, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'get_run_history' })
+                    }).then(res => res.json()).then(data => {
+                        isLoadingHistory.value = false;
+                        if (data.success) runHistory.value = data.runs;
+                    }).catch(() => { isLoadingHistory.value = false; });
+                };
+
+                const selectRunForTracking = (run) => {
+                    activeTab.value = 'tracker';
+                    rowPage.value = 1;
+                    currentRun.value = run;
+                    startPolling(run.runId, run.mrTaskId);
+                };
+
+                const statusBadgeClass = (status) => {
+                    if (status === 'COMPLETED' || status === 'PROCESSED') return 'rw-badge-success';
+                    if (status === 'FAILED') return 'rw-badge-danger';
+                    if (status === 'IN_PROGRESS') return 'rw-badge-warning';
+                    return 'rw-badge-info';
+                };
+
+                const historyPage = ref(1);
+                const historyPageSize = ref(10);
+
+                const totalHistoryPages = computed(() => {
+                    if (!runHistory.value || runHistory.value.length === 0) return 1;
+                    return Math.ceil(runHistory.value.length / historyPageSize.value) || 1;
+                });
+
+                const paginatedRunHistory = computed(() => {
+                    if (!runHistory.value) return [];
+                    const start = (historyPage.value - 1) * historyPageSize.value;
+                    return runHistory.value.slice(start, start + historyPageSize.value);
+                });
+
+                const formatHumanDate = (isoStr) => {
+                    if (!isoStr) return '-';
+                    try {
+                        const d = new Date(isoStr);
+                        if (isNaN(d.getTime())) return isoStr;
+                        return d.toLocaleString('en-US', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                        });
+                    } catch (e) {
+                        return isoStr;
+                    }
+                };
+
+                // On load, fetch status of any active or latest run
+                fetch(window.location.href, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'get_run_status' })
+                }).then(res => res.json()).then(data => {
+                    if (data.success && data.runLog) {
+                        currentRun.value = data.runLog;
+                        if (data.runLog.status === 'IN_PROGRESS' || data.runLog.status === 'PENDING') {
+                            startPolling(data.runLog.runId, data.runLog.mrTaskId);
+                        }
+                    }
+                }).catch(() => { });
+
+                onUnmounted(() => {
+                    if (pollTimer) clearInterval(pollTimer);
+                });
+
+                return {
+                    activeTab,
+                    selectedChannel,
+                    targetDocType,
+                    fileName,
+                    rawRows,
+                    transformedPreview,
+                    validationErrors,
+                    totalCount,
+                    previewCount,
+                    isSampled,
+                    dragOver,
+                    isImporting,
+                    isValidating,
+                    isLoadingHistory,
+                    fileInput,
+                    currentRun,
+                    runHistory,
+                    rowPage,
+                    rowPageSize,
+                    totalRowPages,
+                    paginatedRowDetails,
+                    historyPage,
+                    historyPageSize,
+                    totalHistoryPages,
+                    paginatedRunHistory,
+                    formatHumanDate,
+                    progressPercent,
+                    triggerFileInput,
+                    handleFileSelect,
+                    handleDrop,
+                    revalidateIfParsed,
+                    startImport,
+                    fetchRunHistory,
+                    selectRunForTracking,
+                    statusBadgeClass
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
